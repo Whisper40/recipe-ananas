@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screens/home_page.dart';
+import 'screens/startup_page.dart';
 import 'services/recipe_repository.dart';
 import 'services/update_checker.dart';
 
@@ -12,18 +13,25 @@ const _githubOwner = 'Whisper40';
 const _githubRepo = 'recipe-ananas';
 final _navigatorKey = GlobalKey<NavigatorState>();
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  runApp(
+    StartupPage<RecipeBoxApp>(
+      load: _loadApp,
+      builder: (application) => application,
+    ),
+  );
+}
+
+Future<RecipeBoxApp> _loadApp() async {
   final repository = RecipeRepository();
   await repository.init();
   final preferences = await SharedPreferences.getInstance();
-  runApp(
-    RecipeBoxApp(
-      repository: repository,
-      preferences: preferences,
-      updateChannel: UpdateChannel.fromStorage(
-        preferences.getString(updateChannelStorageKey),
-      ),
+  return RecipeBoxApp(
+    repository: repository,
+    preferences: preferences,
+    updateChannel: UpdateChannel.fromStorage(
+      preferences.getString(updateChannelStorageKey),
     ),
   );
 }
