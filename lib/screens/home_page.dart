@@ -99,34 +99,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<String?> _createCategory() async {
-    final controller = TextEditingController();
     final category = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Nouvelle catégorie'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            labelText: 'Nom de la catégorie',
-            hintText: 'Ex. Apéro',
-          ),
-          onSubmitted: (_) => Navigator.pop(context, controller.text),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Créer'),
-          ),
-        ],
-      ),
+      builder: (_) => const _NewCategoryDialog(),
     );
-    controller.dispose();
     if (!mounted || category == null) return null;
     final trimmed = category.trim();
     if (trimmed.isEmpty) return null;
@@ -256,8 +232,7 @@ class _HomePageState extends State<HomePage> {
       final savedPath = await FilePicker.saveFile(
         dialogTitle: 'Enregistrer la sauvegarde',
         fileName: 'recettes_$timestamp.json',
-        type: FileType.custom,
-        allowedExtensions: ['json'],
+        mimeType: 'application/json',
         bytes: Uint8List.fromList(utf8.encode(widget.repository.exportJson())),
       );
       if (mounted && savedPath != null) _showMessage('Sauvegarde exportée.');
@@ -271,15 +246,12 @@ class _HomePageState extends State<HomePage> {
   Future<void> _importRecipes() async {
     if (_isBusy) return;
     try {
-      final result = await FilePicker.pickFiles(
+      final picked = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: ['json', 'rtk'],
       );
-      if (result.isEmpty) {
-        return;
-      }
+      if (picked == null) return;
 
-      final picked = result.single;
       final bytes = await picked.readAsBytes();
       final importedBackup = picked.name.toLowerCase().endsWith('.rtk')
           ? widget.repository.parseRtkBackupData(bytes)
@@ -307,7 +279,7 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
       );
-      if (confirmed != true) return;
+      if (confirmed != true || !mounted) return;
 
       setState(() => _isBusy = true);
       await widget.repository.saveAll(
@@ -487,6 +459,51 @@ class _HomePageState extends State<HomePage> {
         icon: const Icon(Icons.add_rounded),
         label: const Text('Nouvelle recette'),
       ),
+    );
+  }
+}
+
+class _NewCategoryDialog extends StatefulWidget {
+  const _NewCategoryDialog();
+
+  @override
+  State<_NewCategoryDialog> createState() => _NewCategoryDialogState();
+}
+
+class _NewCategoryDialogState extends State<_NewCategoryDialog> {
+  // Le contrôleur appartient au dialogue : il doit rester utilisable pendant
+  // l’animation de fermeture.
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.pop(context, _controller.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Nouvelle catégorie'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: const InputDecoration(
+          labelText: 'Nom de la catégorie',
+          hintText: 'Ex. Apéro',
+        ),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('Créer')),
+      ],
     );
   }
 }

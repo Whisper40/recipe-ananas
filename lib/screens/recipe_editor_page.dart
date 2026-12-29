@@ -62,9 +62,10 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
     );
     _rating = recipe?.rating ?? 0;
     _selectedCategories = recipe?.categories.toList() ?? <String>[];
-    _availableCategories = [
-      ...{...widget.categories, ..._selectedCategories},
-    ];
+    _availableCategories = Recipe.normaliseCategories([
+      ...widget.categories,
+      ..._selectedCategories,
+    ]);
     _imageBase64 = recipe?.imageBase64;
   }
 
@@ -80,10 +81,10 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
     if (_isPickingImage) return;
     setState(() => _isPickingImage = true);
     try {
-      final result = await FilePicker.pickFiles(type: FileType.image);
-      if (result.isEmpty || !mounted) return;
-      final picked = result.single;
+      final picked = await FilePicker.pickFile(type: FileType.image);
+      if (picked == null) return;
       final bytes = await picked.readAsBytes();
+      if (!mounted) return;
       setState(() => _imageBase64 = base64Encode(bytes));
     } catch (error) {
       if (mounted) {
@@ -165,7 +166,11 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
       return;
     }
     setState(() {
-      _availableCategories = [..._availableCategories, category];
+      if (!_availableCategories.any(
+        (item) => item.toLowerCase() == category.toLowerCase(),
+      )) {
+        _availableCategories = [..._availableCategories, category];
+      }
       _selectedCategories = [..._selectedCategories, category];
     });
   }
@@ -309,7 +314,10 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
                     _selectedCategories = [..._selectedCategories, category];
                   } else {
                     _selectedCategories = _selectedCategories
-                        .where((item) => item != category)
+                        .where(
+                          (item) =>
+                              item.toLowerCase() != category.toLowerCase(),
+                        )
                         .toList();
                   }
                 });
@@ -560,13 +568,7 @@ class _ImagePickerField extends StatelessWidget {
         if (hasImage)
           ClipRRect(
             borderRadius: BorderRadius.circular(18),
-            child: Image.memory(
-              base64Decode(imageBase64!),
-              width: double.infinity,
-              height: 190,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
+            child: _buildImage(),
           ),
         if (hasImage) const SizedBox(height: 8),
         if (isEditable)
@@ -595,6 +597,21 @@ class _ImagePickerField extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  Widget _buildImage() {
+    try {
+      return Image.memory(
+        base64Decode(imageBase64!),
+        width: double.infinity,
+        height: 190,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      );
+    } on FormatException {
+      // Une sauvegarde externe peut contenir une image qui n’est pas en base64.
+      return const SizedBox.shrink();
+    }
   }
 }
 
