@@ -88,6 +88,19 @@ class Recipe {
     );
   }
 
+  Recipe withId(String id) {
+    return Recipe(
+      id: id,
+      title: title,
+      ingredients: ingredients,
+      description: description,
+      rating: rating,
+      categories: categories,
+      imageBase64: imageBase64,
+      updatedAt: updatedAt,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,

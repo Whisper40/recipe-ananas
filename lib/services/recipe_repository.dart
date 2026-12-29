@@ -216,6 +216,7 @@ class RecipeRepository {
     bool mergeLegacyFields = false,
   }) {
     final items = (rawRecipes as List).whereType<Map>();
+    final usedIds = <String>{};
     return items
         .map<Recipe>((item) {
           final json = Map<String, dynamic>.from(item);
@@ -226,7 +227,15 @@ class RecipeRepository {
           if (imageBytes != null) {
             json['imageBase64'] = base64Encode(imageBytes);
           }
-          return Recipe.fromJson(json);
+          final recipe = Recipe.fromJson(json);
+          // Sans identifiant dans le fichier, l’id vient de la date : deux
+          // recettes pourraient le partager et être modifiées ou supprimées
+          // ensemble.
+          var id = recipe.id;
+          for (var suffix = 2; !usedIds.add(id); suffix++) {
+            id = '${recipe.id}-$suffix';
+          }
+          return id == recipe.id ? recipe : recipe.withId(id);
         })
         .where((Recipe recipe) => recipe.title.isNotEmpty)
         .toList();

@@ -184,8 +184,11 @@ class UpdateChecker {
         context: context,
         barrierDismissible: false,
         builder: (_) => _DownloadDialog(
-          download: (onProgress) =>
-              _downloadApk(release.downloadUrl, onProgress: onProgress),
+          download: (onProgress, isCancelled) => _downloadApk(
+            release.downloadUrl,
+            onProgress: onProgress,
+            isCancelled: isCancelled,
+          ),
         ),
       );
       if (!context.mounted || apkPath == null) return;
@@ -226,15 +229,23 @@ class UpdateChecker {
     }
   }
 
+  /// Renvoie le chemin de l’APK, ou `null` si le téléchargement est annulé.
+  /// Toute autre interruption lève une exception.
   Future<String?> _downloadApk(
     String url, {
     required void Function(int received, int total) onProgress,
+    required bool Function() isCancelled,
   }) async {
-    final client = http.Client();
+    final requestClient = client ?? http.Client();
     IOSink? sink;
     try {
-      final response = await client.send(http.Request('GET', Uri.parse(url)));
-      if (response.statusCode != 200) return null;
+      final response = await requestClient.send(
+        http.Request('GET', Uri.parse(url)),
+      );
+      if (response.statusCode != 200) {
+        throw http.ClientException('HTTP ${response.statusCode}');
+      }
+      if (isCancelled()) return null;
 
       final directory = await getApplicationSupportDirectory();
       final file = File('${directory.path}/recette-box-update.apk');
@@ -242,6 +253,7 @@ class UpdateChecker {
       final total = response.contentLength ?? -1;
       var received = 0;
       await for (final chunk in response.stream) {
+        if (isCancelled()) return null;
         sink.add(chunk);
         received += chunk.length;
         onProgress(received, total);
@@ -250,11 +262,9 @@ class UpdateChecker {
       await sink.close();
       sink = null;
       return file.path;
-    } catch (_) {
-      return null;
     } finally {
       await sink?.close();
-      client.close();
+      if (client == null) requestClient.close();
     }
   }
 }
@@ -303,7 +313,10 @@ class _AppVersion implements Comparable<_AppVersion> {
 class _DownloadDialog extends StatefulWidget {
   const _DownloadDialog({required this.download});
 
-  final Future<String?> Function(void Function(int received, int total))
+  final Future<String?> Function(
+    void Function(int received, int total) onProgress,
+    bool Function() isCancelled,
+  )
   download;
 
   @override
@@ -313,6 +326,7 @@ class _DownloadDialog extends StatefulWidget {
 class _DownloadDialogState extends State<_DownloadDialog> {
   double? _progress;
   bool _finished = false;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -321,24 +335,40 @@ class _DownloadDialogState extends State<_DownloadDialog> {
   }
 
   Future<void> _download() async {
-    final path = await widget.download((received, total) {
-      if (!mounted) return;
-      setState(() {
-        _progress = total > 0 ? received / total : null;
-      });
-    });
-    if (!mounted) return;
-    setState(() => _finished = true);
-    if (path == null) {
-      Navigator.of(context).pop();
+    final String? path;
+    try {
+      path = await widget.download((received, total) {
+        if (!mounted) return;
+        setState(() {
+          _progress = total > 0 ? received / total : null;
+        });
+      }, () => !mounted);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
       return;
     }
+    if (!mounted || path == null) return;
+    setState(() => _finished = true);
     await Future<void>.delayed(const Duration(milliseconds: 300));
     if (mounted) Navigator.of(context).pop(path);
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_failed) {
+      return AlertDialog(
+        title: const Text('Mise à jour disponible'),
+        content: const Text(
+          'Téléchargement impossible. Vérifiez votre connexion puis réessayez.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Fermer'),
+          ),
+        ],
+      );
+    }
     return AlertDialog(
       title: const Text('Mise à jour disponible'),
       content: Column(

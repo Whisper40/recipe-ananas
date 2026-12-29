@@ -88,9 +88,8 @@ void main() {
   test('une archive RTK importe la recette et sa photo', () {
     final archive = Archive()
       ..addFile(
-        ArchiveFile(
+        ArchiveFile.bytes(
           'recipes_0.json',
-          0,
           utf8.encode('''
             [{
               "title": "Tarte",
@@ -106,9 +105,8 @@ void main() {
         ),
       )
       ..addFile(
-        ArchiveFile(
+        ArchiveFile.bytes(
           'categories.json',
-          0,
           utf8.encode('''
             [
               {"title": "Entrée"},
@@ -118,10 +116,10 @@ void main() {
           '''),
         ),
       )
-      ..addFile(ArchiveFile('tarte.png', 0, [137, 80, 78, 71]));
+      ..addFile(ArchiveFile.bytes('tarte.png', [137, 80, 78, 71]));
 
     final backup = RecipeRepository().parseRtkBackupData(
-      ZipEncoder().encode(archive)!,
+      ZipEncoder().encode(archive),
     );
     final recipes = backup.recipes;
 
