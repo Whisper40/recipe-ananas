@@ -1,5 +1,7 @@
 import 'dart:async';
 
+// flutter_quill utilise encore cette bibliothèque : passer à material_ui avec lui.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// Affiche une première image immédiatement, puis charge les données.

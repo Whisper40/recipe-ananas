@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
+// flutter_quill utilise encore cette bibliothèque : passer à material_ui avec lui.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 
@@ -265,9 +267,8 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
             else
               Text(
                 _titleController.text,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
             const SizedBox(height: 22),
             _SectionLabel(
@@ -297,9 +298,8 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
                 if (_rating > 0)
                   Text(
                     '$_rating/5',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
               ],
             ),
@@ -464,9 +464,8 @@ class _OcrPreviewDialogState extends State<_OcrPreviewDialog> {
   void _insert() {
     final text = _textController.text.trim();
     if (text.isEmpty) return;
-    Navigator.of(
-      context,
-    ).pop(_OcrImportData(text: text, destination: _destination));
+    Navigator.of(context)
+        .pop(_OcrImportData(text: text, destination: _destination));
   }
 
   @override
@@ -666,9 +665,8 @@ class _CategoryField extends StatelessWidget {
         else if (selectedCategories.isEmpty)
           Text(
             'Aucune catégorie.',
-            style: Theme.of(
-              context,
-            ).textTheme.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
+            style: Theme.of(context).textTheme.bodyLarge
+                ?.copyWith(color: colors.onSurfaceVariant),
           )
         else
           Wrap(
@@ -702,9 +700,8 @@ class _SectionLabel extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w800),
         ),
       ],
     );

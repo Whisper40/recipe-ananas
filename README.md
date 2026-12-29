@@ -58,7 +58,7 @@ Les champs supplémentaires sont conservés dans la description sous forme de se
 
 ## Développement
 
-Le projet utilise Flutter 3.44 et Dart 3.12. Les dépendances sont installées avec :
+Le projet utilise Flutter 3.50 et Dart 3.14. Les dépendances sont installées avec :
 
 ```bash
 unset HTTP_PROXY HTTPS_PROXY http_proxy https_proxy ALL_PROXY all_proxy
