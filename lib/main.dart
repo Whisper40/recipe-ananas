@@ -1,3 +1,5 @@
+// flutter_quill utilise encore cette bibliothèque : passer à material_ui avec lui.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -149,6 +151,7 @@ class _RecipeBoxAppState extends State<RecipeBoxApp> {
       title: 'Recettes Ananas',
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr')],
+      // ignore: deprecated_member_use
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

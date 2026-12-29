@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+// flutter_quill utilise encore cette bibliothèque : passer à material_ui avec lui.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 
@@ -125,9 +127,8 @@ class _RichTextViewState extends State<RichTextView> {
     if (RichTextStorage.plainText(widget.text).isEmpty) {
       return Text(
         widget.emptyText,
-        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
+        style: Theme.of(context).textTheme.bodyLarge
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       );
     }
 
