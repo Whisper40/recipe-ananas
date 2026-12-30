@@ -54,12 +54,19 @@ class RichTextStorage {
 class RichTextEditingField extends StatelessWidget {
   const RichTextEditingField({
     required this.controller,
+    required this.focusNode,
+    required this.scrollController,
     required this.placeholder,
     this.minHeight = 150,
     super.key,
   });
 
   final QuillController controller;
+
+  /// À conserver d’une reconstruction à l’autre : Quill en crée sinon un
+  /// nouveau à chaque fois, et le bloc perd le focus.
+  final FocusNode focusNode;
+  final ScrollController scrollController;
   final String placeholder;
   final double minHeight;
 
@@ -76,11 +83,20 @@ class RichTextEditingField extends StatelessWidget {
       ),
       child: QuillEditor.basic(
         controller: controller,
+        focusNode: focusNode,
+        scrollController: scrollController,
         config: QuillEditorConfig(
           padding: const EdgeInsets.all(14),
           placeholder: placeholder,
           scrollable: false,
           textInputAction: TextInputAction.newline,
+          // Si le clavier est déjà ouvert pour un autre champ, Quill sélectionne
+          // le texte sans prendre le focus : la touche supprimer agirait
+          // alors sur l’autre champ.
+          onSingleLongTapStart: (_, _) {
+            focusNode.requestFocus();
+            return false;
+          },
         ),
       ),
     );
@@ -143,9 +159,14 @@ class _RichTextViewState extends State<RichTextView> {
 }
 
 class RichTextBoldButton extends StatelessWidget {
-  const RichTextBoldButton({required this.controller, super.key});
+  const RichTextBoldButton({
+    required this.controller,
+    required this.focusNode,
+    super.key,
+  });
 
   final QuillController controller;
+  final FocusNode focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -158,6 +179,7 @@ class RichTextBoldButton extends StatelessWidget {
         return IconButton(
           tooltip: isBold ? 'Désactiver le gras' : 'Mettre en gras',
           onPressed: () {
+            focusNode.requestFocus();
             controller.formatSelection(
               isBold ? Attribute.clone(Attribute.bold, null) : Attribute.bold,
             );
@@ -173,9 +195,14 @@ class RichTextBoldButton extends StatelessWidget {
 }
 
 class RichTextUnderlineButton extends StatelessWidget {
-  const RichTextUnderlineButton({required this.controller, super.key});
+  const RichTextUnderlineButton({
+    required this.controller,
+    required this.focusNode,
+    super.key,
+  });
 
   final QuillController controller;
+  final FocusNode focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -191,6 +218,7 @@ class RichTextUnderlineButton extends StatelessWidget {
               ? 'Désactiver le soulignement'
               : 'Souligner le texte',
           onPressed: () {
+            focusNode.requestFocus();
             controller.formatSelection(
               isUnderlined
                   ? Attribute.clone(Attribute.underline, null)

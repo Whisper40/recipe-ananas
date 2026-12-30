@@ -40,6 +40,10 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
   late final TextEditingController _titleController;
   late final QuillController _ingredientsController;
   late final QuillController _descriptionController;
+  final _ingredientsFocusNode = FocusNode();
+  final _descriptionFocusNode = FocusNode();
+  final _ingredientsScrollController = ScrollController();
+  final _descriptionScrollController = ScrollController();
   late int _rating;
   late List<String> _selectedCategories;
   late List<String> _availableCategories;
@@ -76,6 +80,10 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
     _titleController.dispose();
     _ingredientsController.dispose();
     _descriptionController.dispose();
+    _ingredientsFocusNode.dispose();
+    _descriptionFocusNode.dispose();
+    _ingredientsScrollController.dispose();
+    _descriptionScrollController.dispose();
     super.dispose();
   }
 
@@ -354,9 +362,13 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      RichTextBoldButton(controller: _ingredientsController),
+                      RichTextBoldButton(
+                        controller: _ingredientsController,
+                        focusNode: _ingredientsFocusNode,
+                      ),
                       RichTextUnderlineButton(
                         controller: _ingredientsController,
+                        focusNode: _ingredientsFocusNode,
                       ),
                     ],
                   ),
@@ -366,6 +378,8 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
             if (_isEditable)
               RichTextEditingField(
                 controller: _ingredientsController,
+                focusNode: _ingredientsFocusNode,
+                scrollController: _ingredientsScrollController,
                 minHeight: 190,
                 placeholder: 'Ex. 500 g de pommes de terre',
               )
@@ -388,9 +402,13 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      RichTextBoldButton(controller: _descriptionController),
+                      RichTextBoldButton(
+                        controller: _descriptionController,
+                        focusNode: _descriptionFocusNode,
+                      ),
                       RichTextUnderlineButton(
                         controller: _descriptionController,
+                        focusNode: _descriptionFocusNode,
                       ),
                     ],
                   ),
@@ -400,6 +418,8 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
             if (_isEditable)
               RichTextEditingField(
                 controller: _descriptionController,
+                focusNode: _descriptionFocusNode,
+                scrollController: _descriptionScrollController,
                 minHeight: 250,
                 placeholder: 'Décrivez la préparation, vos astuces…',
               )
