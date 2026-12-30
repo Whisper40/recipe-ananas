@@ -10,6 +10,7 @@ import '../models/recipe.dart';
 import '../services/recipe_repository.dart';
 import '../services/rich_text_storage.dart';
 import '../services/update_checker.dart';
+import '../widgets/recipe_image.dart';
 import 'recipe_editor_page.dart';
 
 enum _RecipeMenuAction { export, import }
@@ -647,6 +648,7 @@ class _RecipeCard extends StatelessWidget {
             children: [
               _RecipeThumbnail(
                 imageBase64: recipe.imageBase64,
+                imagePath: recipe.imagePath,
                 width: 52,
                 height: 52,
               ),
@@ -707,35 +709,29 @@ class _RecipeCard extends StatelessWidget {
 class _RecipeThumbnail extends StatelessWidget {
   const _RecipeThumbnail({
     required this.imageBase64,
+    required this.imagePath,
     required this.width,
     required this.height,
   });
 
   final String? imageBase64;
+  final String? imagePath;
   final double width;
   final double height;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    if (imageBase64 == null || imageBase64!.isEmpty) {
-      return _placeholder(colors);
-    }
-
-    try {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Image.memory(
-          base64Decode(imageBase64!),
-          width: width,
-          height: height,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _placeholder(colors),
-        ),
-      );
-    } on FormatException {
-      return _placeholder(colors);
-    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: RecipeImage(
+        imageBase64: imageBase64,
+        imagePath: imagePath,
+        width: width,
+        height: height,
+        placeholder: _placeholder(colors),
+      ),
+    );
   }
 
   Widget _placeholder(ColorScheme colors) {

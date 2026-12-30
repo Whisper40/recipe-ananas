@@ -13,7 +13,7 @@ class StartupPage<T> extends StatefulWidget {
   const StartupPage({
     required this.load,
     required this.builder,
-    this.timeout = const Duration(seconds: 20),
+    this.timeout = const Duration(minutes: 2),
     super.key,
   });
 
