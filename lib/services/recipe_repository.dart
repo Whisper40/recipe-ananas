@@ -1,9 +1,13 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
 
 import 'package:archive/archive.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/recipe.dart';
+import 'recipe_file_store.dart';
 
 class RecipeBackup {
   const RecipeBackup({required this.recipes, required this.categories});
@@ -13,9 +17,18 @@ class RecipeBackup {
 }
 
 class RecipeRepository {
-  static const _storageKey = 'recette_box_recipes_v1';
-  static const _categoriesStorageKey = 'recette_box_categories_v1';
-  late SharedPreferences _preferences;
+  RecipeRepository({Future<Directory> Function()? directory})
+    : _directory = directory ?? defaultDirectory;
+
+  /// Remplacé dans les tests, où le stockage Android n’existe pas.
+  static Future<Directory> Function() defaultDirectory =
+      getApplicationSupportDirectory;
+
+  static const _legacyStorageKey = 'recette_box_recipes_v1';
+  static const _legacyCategoriesKey = 'recette_box_categories_v1';
+
+  final Future<Directory> Function() _directory;
+  late RecipeFileStore _store;
   List<Recipe> _recipes = <Recipe>[];
   List<String> _categories = <String>[];
 
@@ -23,26 +36,43 @@ class RecipeRepository {
   List<String> get categories => List.unmodifiable(_categories);
 
   Future<void> init() async {
-    _preferences = await SharedPreferences.getInstance();
-    final encoded = _preferences.getString(_storageKey);
-    if (encoded != null && encoded.isNotEmpty) {
-      try {
-        final decoded = jsonDecode(encoded);
-        if (decoded is List) {
-          _recipes = decoded
-              .whereType<Map>()
-              .map((item) => Recipe.fromJson(Map<String, dynamic>.from(item)))
-              .where((recipe) => recipe.title.isNotEmpty)
-              .toList();
-        }
-      } on FormatException {
-        _recipes = <Recipe>[];
+    final directory = await _directory();
+    _store = RecipeFileStore(directory);
+    await _migrateLegacyStorage(directory);
+    if (!_store.exists) return;
+
+    final data = _store.read();
+    _recipes = data.recipes;
+    _categories = Recipe.normaliseCategories(data.categories);
+  }
+
+  /// Les anciennes versions gardaient recettes et photos dans les préférences
+  /// Android, relues en entier à chaque lancement. L’ancienne clé n’est
+  /// supprimée qu’une fois les fichiers écrits et relus.
+  Future<void> _migrateLegacyStorage(Directory directory) async {
+    final preferences = await SharedPreferences.getInstance();
+    final encoded = preferences.getString(_legacyStorageKey);
+    final categories = preferences.getStringList(_legacyCategoriesKey);
+    if (encoded == null && categories == null) return;
+
+    if (!_store.exists) {
+      if (encoded == null || encoded.isEmpty) {
+        _store.write(const <Recipe>[], categories ?? const <String>[]);
+      } else {
+        await _migrateInBackground(directory.path, encoded, categories);
       }
     }
+    await preferences.remove(_legacyStorageKey);
+    await preferences.remove(_legacyCategoriesKey);
+  }
 
-    _categories = Recipe.normaliseCategories(
-      _preferences.getStringList(_categoriesStorageKey) ??
-          _recipes.expand((recipe) => recipe.categories),
+  static Future<void> _migrateInBackground(
+    String path,
+    String encoded,
+    List<String>? categories,
+  ) {
+    return Isolate.run(
+      () => RecipeFileStore(Directory(path)).migrate(encoded, categories),
     );
   }
 
@@ -105,7 +135,7 @@ class RecipeRepository {
       'version': 1,
       'exportedAt': DateTime.now().toIso8601String(),
       'categories': _categories,
-      'recipes': _recipes.map((recipe) => recipe.toJson()).toList(),
+      'recipes': _recipes.map(_exportRecipe).toList(),
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
@@ -344,10 +374,17 @@ class RecipeRepository {
   }
 
   Future<void> _persist() async {
-    await _preferences.setString(
-      _storageKey,
-      jsonEncode(_recipes.map((recipe) => recipe.toJson()).toList()),
-    );
-    await _preferences.setStringList(_categoriesStorageKey, _categories);
+    _recipes = _store.write(_recipes, _categories);
+  }
+
+  Map<String, dynamic> _exportRecipe(Recipe recipe) {
+    final json = recipe.toJson();
+    if (recipe.imagePath case final path?) {
+      final file = File(path);
+      if (file.existsSync()) {
+        json['imageBase64'] = base64Encode(file.readAsBytesSync());
+      }
+    }
+    return json;
   }
 }

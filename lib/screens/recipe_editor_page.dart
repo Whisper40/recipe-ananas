@@ -9,6 +9,7 @@ import 'package:flutter_quill/flutter_quill.dart';
 import '../models/recipe.dart';
 import '../services/recipe_ocr_service.dart';
 import '../services/rich_text_storage.dart';
+import '../widgets/recipe_image.dart';
 
 enum _OcrDestination { ingredients, preparation }
 
@@ -44,6 +45,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
   late List<String> _selectedCategories;
   late List<String> _availableCategories;
   String? _imageBase64;
+  String? _imagePath;
   bool _isPickingImage = false;
   bool _isExtractingText = false;
   bool _editMode = false;
@@ -69,6 +71,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
       ..._selectedCategories,
     ]);
     _imageBase64 = recipe?.imageBase64;
+    _imagePath = recipe?.imagePath;
   }
 
   @override
@@ -101,7 +104,10 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
 
   void _removeImage() {
     if (!_isEditable) return;
-    setState(() => _imageBase64 = null);
+    setState(() {
+      _imageBase64 = null;
+      _imagePath = null;
+    });
   }
 
   Future<void> _importScreenshots() async {
@@ -197,7 +203,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
             rating: _rating,
             categories: _selectedCategories,
             imageBase64: _imageBase64,
-            clearImage: _imageBase64 == null && existing.imageBase64 != null,
+            clearImage: _imageBase64 == null && _imagePath == null,
           );
     Navigator.of(context).pop(recipe);
   }
@@ -244,6 +250,7 @@ class _RecipeEditorPageState extends State<RecipeEditorPage> {
             const SizedBox(height: 28),
             _ImagePickerField(
               imageBase64: _imageBase64,
+              imagePath: _imagePath,
               isBusy: _isPickingImage,
               isEditable: _isEditable,
               onPick: _pickImage,
@@ -540,6 +547,7 @@ class _OcrPreviewDialogState extends State<_OcrPreviewDialog> {
 class _ImagePickerField extends StatelessWidget {
   const _ImagePickerField({
     required this.imageBase64,
+    required this.imagePath,
     required this.isBusy,
     required this.isEditable,
     required this.onPick,
@@ -547,6 +555,7 @@ class _ImagePickerField extends StatelessWidget {
   });
 
   final String? imageBase64;
+  final String? imagePath;
   final bool isBusy;
   final bool isEditable;
   final VoidCallback onPick;
@@ -554,7 +563,7 @@ class _ImagePickerField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasImage = imageBase64 != null && imageBase64!.isNotEmpty;
+    final hasImage = imagePath != null || (imageBase64?.isNotEmpty ?? false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -567,7 +576,12 @@ class _ImagePickerField extends StatelessWidget {
         if (hasImage)
           ClipRRect(
             borderRadius: BorderRadius.circular(18),
-            child: _buildImage(),
+            child: RecipeImage(
+              imageBase64: imageBase64,
+              imagePath: imagePath,
+              height: 190,
+              placeholder: const SizedBox.shrink(),
+            ),
           ),
         if (hasImage) const SizedBox(height: 8),
         if (isEditable)
@@ -596,21 +610,6 @@ class _ImagePickerField extends StatelessWidget {
           ),
       ],
     );
-  }
-
-  Widget _buildImage() {
-    try {
-      return Image.memory(
-        base64Decode(imageBase64!),
-        width: double.infinity,
-        height: 190,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-      );
-    } on FormatException {
-      // Une sauvegarde externe peut contenir une image qui n’est pas en base64.
-      return const SizedBox.shrink();
-    }
   }
 }
 

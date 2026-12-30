@@ -7,6 +7,7 @@ class Recipe {
     required this.rating,
     this.categories = const <String>[],
     this.imageBase64,
+    this.imagePath,
     required this.updatedAt,
   });
 
@@ -61,7 +62,12 @@ class Recipe {
   final String description;
   final int rating;
   final List<String> categories;
+
+  /// Photo pas encore enregistrée, ou venant d’une sauvegarde.
   final String? imageBase64;
+
+  /// Fichier de la photo une fois la recette enregistrée.
+  final String? imagePath;
   final DateTime updatedAt;
 
   Recipe copyWith({
@@ -84,6 +90,7 @@ class Recipe {
           ? const <String>[]
           : normaliseCategories(categories ?? this.categories),
       imageBase64: clearImage ? null : imageBase64 ?? this.imageBase64,
+      imagePath: clearImage || imageBase64 != null ? null : imagePath,
       updatedAt: DateTime.now(),
     );
   }
@@ -97,6 +104,20 @@ class Recipe {
       rating: rating,
       categories: categories,
       imageBase64: imageBase64,
+      imagePath: imagePath,
+      updatedAt: updatedAt,
+    );
+  }
+
+  Recipe withImagePath(String imagePath) {
+    return Recipe(
+      id: id,
+      title: title,
+      ingredients: ingredients,
+      description: description,
+      rating: rating,
+      categories: categories,
+      imagePath: imagePath,
       updatedAt: updatedAt,
     );
   }
